@@ -12,11 +12,19 @@ interface_20260623/log/
 # 官方参考包 / 珞石 iNex SDK 与驱动发布包（只读资料，不入库）
 XRoboToolkit-Teleop-Sample-Python-1.0.3/
 rokae-v1.1/
-# 厂商原始 URDF 包（已整理到 assets/huaqin_20260924，mesh 路径改为相对）
 huaqin_urdf_20260924/
 
-# 现场调试笔记（含机器人登录信息，禁止入库）
+# 现场调试信息、密钥、运行日志和备份不随发布上传。
 debug.txt
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.bak*
+
+# 当前发布使用 f1_arm_body_collision；旧 cyb 厂商源码仅保留在本地同步快照。
+/cyb_safe_control_real/
 
 # 运行日志 / 备份副本
 EC_Line_Control/*.log
@@ -24,6 +32,3 @@ EC_Line_Control/__pycache__/
 EC_Line_Control/* copy.*
 EC_Line_Control/* copy *
 EC_Line_Control/dist/
-
-# pyarmor 加密产物（pyarmor gen -O common_dist -r -i common）
-f1_teleop/common_dist/

@@ -3,7 +3,7 @@
 # F1（珞石双臂 + iNex ROS2）遥操作一键启动（替代 lxl 珞石版的 start_all_pico2_log.sh）
 #   1) 腰部升降节点（EC_Line_Control，可选）
 #   2) PICO 数据服务 RoboticsService
-#   3) 碰撞检测节点 realtime_joint_safety_monitor.py（cyb，发布 /f1_safety/is_safe；可选）
+#   3) 碰撞检测节点 realtime_joint_safety_monitor.py（f1_arm_body_collision，发布 /f1_safety/is_safe；可选）
 #   4) 遥操作主程序 teleop_f1_hardware.py（单进程：iNex 双臂/夹爪/头/腰/底盘/安全门/数采）
 # 日志按时间戳写入 ./log/，重启不覆盖。
 # 注意：不要开 set -u，ROS/conda 的 setup 脚本会引用未定义变量。
@@ -30,7 +30,8 @@ CONDA_ENV="pico4ultra_py312"
 ROBOTICS_SERVICE_DIR="/opt/apps/roboticsservice"
 START_WAIST_NODE="${START_WAIST_NODE:-1}"   # 腰部节点（EC_Line_Control/waist_updown_ros2.py → /inex/move_to）
 START_SAFETY_MONITOR="${START_SAFETY_MONITOR:-1}"   # 碰撞检测节点（yaml safety.enable=true 时遥操启动必须收到 /f1_safety/is_safe）
-CYB_DIR="${CYB_DIR:-${HOME}/cyb_safe_control_real/cyb_dist/src/python}"   # cyb SafetyProtector + realtime_joint_safety_monitor.py 所在目录
+# realtime_joint_safety_monitor.py 所在目录；换回 cyb：CYB_DIR=~/cyb_safe_control_real/cyb_dist/src/python
+CYB_DIR="${CYB_DIR:-${HOME}/f1_rokae_teleop/f1_arm_body_collision}"
 SAFETY_MONITOR_ARGS="${SAFETY_MONITOR_ARGS:-}"   # 例如 "--check-hz 500"
 TELEOP_ARGS="${TELEOP_ARGS:-}"              # 例如 TELEOP_ARGS="--visualize-placo"
 # --------------------------------------------------
