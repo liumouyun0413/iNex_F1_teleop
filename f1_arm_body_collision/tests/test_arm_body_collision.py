@@ -145,3 +145,19 @@ def test_known_collisions_are_detected(checker):
     left = dict(zip(LEFT, np.radians([59, 71, -23, 133, 27, 4, -27])))
     res = checker.check(checker.make_q(left, base=home))
     assert res.clearance < 0 and res.arm.endswith("L-W4C1C15_link7") and res.body == "body_link_5"
+
+
+def test_inex_generic_joint_names_cover_the_model(checker):
+    """iNex v1.0 的 26 轴通用名换成模型名后，模型的受控关节一个不缺，补零轴不在模型里。"""
+    pytest.importorskip("rclpy")
+    pytest.importorskip("inex_ros2_interface")
+    from realtime_joint_safety_monitor import canonical_joint_names
+
+    generic = ([f"body_{i}" for i in range(1, 7)] + [f"head_{i}" for i in range(1, 7)]
+               + [f"left_{i}" for i in range(1, 8)] + [f"right_{i}" for i in range(1, 8)])
+    names = canonical_joint_names(generic)
+    idx = checker.index_map(names)
+    assert set(checker.joint_names) <= set(names)
+    assert [g for g, i in zip(generic, idx) if i < 0] == ["body_6", "head_4", "head_5", "head_6"]
+    assert names[12] == LEFT[0] and names[25] == RIGHT[6]
+    assert canonical_joint_names(checker.joint_names) == checker.joint_names

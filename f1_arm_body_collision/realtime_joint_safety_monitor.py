@@ -9,6 +9,8 @@
   * 双臂 —— 遥操下发的 ServoJ 指令 /inex/servo_cmd（q_deg，度）；某只手臂的指令停流超过 cmd_stale_sec 后，
             该手臂改用 /inex/joint_states 反馈。
   * 腰、头 —— 始终用 /inex/joint_states 反馈。
+/inex/joint_states 的关节名既可以是模型（URDF）关节名，也可以是 iNex v1.0 的通用名 body_N/head_N/left_N/right_N
+（按序号一一对应；补零的 body_6、head_4~6 不在模型里，不参与检测）。
 
 判定：净距 < stop_margin_m → is_safe=False；之后净距 ≥ release_margin_m 才恢复 True。
 状态翻转时打印最近的（手臂 link × 躯干 link）、净距和当时的全部关节角；每 report_period_sec 打印一行统计（含周期内最小净距）。
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 
@@ -48,6 +51,24 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 LEFT_JOINTS = [f"AR10-10_08L-W4C1C15_joint_{i}" for i in range(1, 8)]
 RIGHT_JOINTS = [f"AR10-10_08R-W4C1C15_joint_{i}" for i in range(1, 8)]
 PART_JOINTS = {1: LEFT_JOINTS, 2: RIGHT_JOINTS}          # ServoCommand.part → 关节名
+
+# iNex v1.0 驱动没有 inex_ros2_mechanical_description，/inex/joint_states 用通用名 <分区>_<序号>
+_GENERIC_NAME = re.compile(r"(body|head|left|right)_(\d+)")
+_GENERIC_TO_MODEL = {
+    "body": "body_joint_{}",
+    "head": "head_joint_{}",
+    "left": "AR10-10_08L-W4C1C15_joint_{}",
+    "right": "AR10-10_08R-W4C1C15_joint_{}",
+}
+
+
+def canonical_joint_names(names) -> list:
+    """/inex/joint_states 关节名 → 模型关节名；通用名按序号换成模型名，其余原样返回。"""
+    out = []
+    for name in names:
+        m = _GENERIC_NAME.fullmatch(name)
+        out.append(_GENERIC_TO_MODEL[m.group(1)].format(m.group(2)) if m else name)
+    return out
 
 
 def _fmt(values_rad) -> str:
@@ -90,7 +111,7 @@ class ArmBodyCollisionMonitor(Node):
     # 回调里只存数据，计算都在定时器里做 ------------------------------------ #
     def on_joint_state(self, msg: JointState) -> None:
         if msg.name != self._fb_names:
-            names = list(msg.name)
+            names = canonical_joint_names(msg.name)
             idx = self.checker.index_map(names)
             missing = sorted(set(self.checker.joint_names) - set(names))
             self._fb_names = msg.name
@@ -100,6 +121,9 @@ class ArmBodyCollisionMonitor(Node):
             else:
                 self._fb_src = np.flatnonzero(idx >= 0)
                 self._fb_dst = idx[self._fb_src]
+                if names != list(msg.name):
+                    unused = [n for n, i in zip(msg.name, idx) if i < 0]
+                    print(f"[Safety] {self.joint_state_topic} 为 iNex 通用关节名，已按序号对应到模型关节；不参与检测的轴：{unused}", flush=True)
         if self._fb_src is not None:
             self._fb_position = msg.position
             self._n_fb += 1
